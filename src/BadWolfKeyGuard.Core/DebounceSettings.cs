@@ -6,16 +6,20 @@ namespace BadWolfKeyGuard.Core;
 public sealed class DebounceSettings
 {
     public const int DefaultIntervalMilliseconds = 50;
+    public const int DefaultAlphanumericIntervalMilliseconds = 20;
     public const int MaximumIntervalMilliseconds = 1000;
 
     public DebounceSettings(
         bool enabled = true,
         int intervalMilliseconds = DefaultIntervalMilliseconds,
-        IReadOnlyDictionary<KeyIdentity, int>? perKeyIntervals = null)
+        IReadOnlyDictionary<KeyIdentity, int>? perKeyIntervals = null,
+        int alphanumericIntervalMilliseconds = DefaultAlphanumericIntervalMilliseconds)
     {
         ValidateInterval(intervalMilliseconds);
+        ValidateInterval(alphanumericIntervalMilliseconds);
         Enabled = enabled;
         IntervalMilliseconds = intervalMilliseconds;
+        AlphanumericIntervalMilliseconds = alphanumericIntervalMilliseconds;
 
         var copy = new Dictionary<KeyIdentity, int>();
         if (perKeyIntervals is not null)
@@ -32,14 +36,15 @@ public sealed class DebounceSettings
 
     public bool Enabled { get; }
     public int IntervalMilliseconds { get; }
+    public int AlphanumericIntervalMilliseconds { get; }
     public IReadOnlyDictionary<KeyIdentity, int> PerKeyIntervals { get; }
 
     /// <summary>A zero interval disables filtering for the corresponding key.</summary>
-    public int GetIntervalMilliseconds(KeyIdentity key)
+    public int GetIntervalMilliseconds(KeyIdentity key, bool isAlphanumeric = false)
         => !Enabled ? 0
             : PerKeyIntervals.TryGetValue(key, out var interval)
                 ? interval
-                : IntervalMilliseconds;
+                : isAlphanumeric ? AlphanumericIntervalMilliseconds : IntervalMilliseconds;
 
     private static void ValidateInterval(int interval)
     {

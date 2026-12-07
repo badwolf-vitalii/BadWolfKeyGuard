@@ -2,7 +2,7 @@
 
 A Windows keyboard chatter filtering utility built on .NET 8 and WPF.
 
-**Current version:** 0.1.0
+**Current version:** 0.2.0
 
 The application monitors physical key presses and optionally suppresses unintended rapid repeat press cycles. The cross-platform Core can be tested independently of the Windows keyboard hook.
 
@@ -12,15 +12,15 @@ The application monitors physical key presses and optionally suppresses unintend
 - Repeated press cycles within the configured interval after an accepted release are suppressed, including their corresponding releases.
 - Typematic repeats of accepted key presses pass without delay.
 - Independent physical key identities (scan code and extended-key flag, with virtual-key fallback).
-- Configurable global debounce interval, global filtering bypass, and aggregate accepted/blocked press counts. The Core also supports per-key intervals; per-key settings are not yet exposed in the desktop UI.
+- Configurable general and alphanumeric debounce intervals, global filtering bypass, and aggregate accepted/blocked press counts. The Core also supports per-key intervals; per-key settings are not yet exposed in the desktop UI.
 - No recorded input text or sequence of keystrokes.
 - Session-wide Windows low-level keyboard hook, with injected input passed through unchanged.
 - Compact WPF dashboard with live aggregate key statistics and consistent light and dark themes.
 - Shared application icon embedded in the executable and used by the window, taskbar, and notification area.
 - Notification area hide/restore controls and optional Windows startup.
-- Persistent filtering, interval, theme, and window behavior settings.
+- Persistent debounce intervals, theme, and window behavior settings. Filtering is enabled at every launch.
 
-The default interval is 50 ms; configurable intervals are 0–1000 ms, where zero disables suppression. Settings changes apply at the next press cycle. A blocked cycle remains blocked until its release to prevent unmatched input events.
+The default general interval is 50 ms and the default letters/digits interval is 20 ms. The latter applies to Windows virtual keys A–Z, top-row 0–9 and NumPad 0–9 in numeric mode; all other keys, including layout-specific OEM keys, use the general interval. Both accept 0–1000 ms, where zero disables suppression for the respective group. Explicit per-key Core overrides take precedence. Settings changes apply at the next press cycle. A blocked cycle remains blocked until its release to prevent unmatched input events.
 
 ## Run the application
 
@@ -32,12 +32,12 @@ Alternatively, on Windows:
 dotnet run --project src/BadWolfKeyGuard.Wpf/BadWolfKeyGuard.Wpf.csproj
 ```
 
-On the first launch, filtering is off and the interval is 50 ms. Enable **Keyboard filtering** to begin blocking chatter. Try typing in another application such as Notepad and watch the aggregate counts.
+Keyboard filtering is enabled at every launch, including Windows startup. You can pause it for the current session from the window or tray menu; the pause does not persist across restarts. Try typing in another application such as Notepad and watch the aggregate counts.
 
 ## Desktop controls
 
 - **Keyboard filtering:** enable or disable suppression while aggregate monitoring remains active.
-- **Debounce interval:** enter an interval in milliseconds, then choose **Apply** or press Enter.
+- **Debounce intervals:** set General and Letters and digits independently in milliseconds, then choose **Apply** or press Enter in either field. A lower alphanumeric interval allows faster intentional repeated characters without changing the general interval.
 - **Reset statistics:** clear the current session's aggregate counters.
 - **Light theme / Dark theme:** switch the entire window's appearance immediately.
 - **Settings (F10):** configure Windows startup and the behavior of the minimize and close buttons.
@@ -45,7 +45,7 @@ On the first launch, filtering is off and the interval is 50 ms. Enable **Keyboa
 - **Tray icon:** double-click to reopen the window, or use its context menu to open, toggle filtering or exit. **Exit** fully stops monitoring.
 - **Start with Windows:** optional, off by default. Registers the current executable in the current user's Windows Run registry key, without administrator rights. Windows launches the application with `--tray`; the window remains hidden unless initialization fails. Disable the option before moving the executable, then re-enable it at its new location.
 
-Settings are saved locally in `%LOCALAPPDATA%/BadWolfKeyGuard/settings.json`. The current filtering state, interval, theme and window preferences are restored on launch. Statistics are session-only; no input text or sequence of presses is persisted.
+Settings are saved locally in `%LOCALAPPDATA%/BadWolfKeyGuard/settings.json`. Both intervals, theme and window preferences are restored on launch. Previous settings files without an alphanumeric interval use 20 ms; any legacy saved filtering state is ignored. Statistics are session-only; no input text or sequence of presses is persisted.
 
 ## Build and tests
 

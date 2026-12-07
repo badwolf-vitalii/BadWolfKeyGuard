@@ -7,8 +7,8 @@ namespace BadWolfKeyGuard.Wpf.Services;
 internal sealed record AppSettings
 {
     public bool DarkTheme { get; init; }
-    public bool FilteringEnabled { get; init; }
     public int IntervalMilliseconds { get; init; } = DebounceSettings.DefaultIntervalMilliseconds;
+    public int AlphanumericIntervalMilliseconds { get; init; } = DebounceSettings.DefaultAlphanumericIntervalMilliseconds;
     public bool CloseToTray { get; init; } = true;
     public bool MinimizeToTray { get; init; } = true;
 }
@@ -34,6 +34,8 @@ internal static class SettingsStore
             return settings with
             {
                 IntervalMilliseconds = Math.Clamp(settings.IntervalMilliseconds, 0,
+                    DebounceSettings.MaximumIntervalMilliseconds),
+                AlphanumericIntervalMilliseconds = Math.Clamp(settings.AlphanumericIntervalMilliseconds, 0,
                     DebounceSettings.MaximumIntervalMilliseconds)
             };
         }
