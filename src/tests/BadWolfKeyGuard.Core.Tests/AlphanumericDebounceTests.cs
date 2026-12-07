@@ -19,6 +19,12 @@ public sealed class AlphanumericDebounceTests
     [InlineData(0x39u, true)]
     [InlineData(0x60u, true)]
     [InlineData(0x69u, true)]
+    [InlineData(0x20u, true)]
+    [InlineData(0x2Eu, true)]
+    [InlineData(0x08u, true)]
+    [InlineData(0x0Du, false)]
+    [InlineData(0x21u, false)]
+    [InlineData(0x2Du, false)]
     [InlineData(0x40u, false)]
     [InlineData(0x5Bu, false)]
     [InlineData(0x2Fu, false)]
@@ -45,6 +51,45 @@ public sealed class AlphanumericDebounceTests
             Assert.Equal(expected, filter.Process(key, Down, 10 + elapsed, true));
             Assert.Equal(expected, filter.Process(key, Up, 11 + elapsed, true));
         }
+    }
+
+    [Theory]
+    [InlineData(0x20u, 0x39u, false, 19, Suppress)]
+    [InlineData(0x20u, 0x39u, false, 20, Pass)]
+    [InlineData(0x2Eu, 0x53u, true, 19, Suppress)]
+    [InlineData(0x2Eu, 0x53u, true, 20, Pass)]
+    [InlineData(0x2Eu, 0x53u, false, 20, Pass)]
+    [InlineData(0x08u, 0x0Eu, false, 19, Suppress)]
+    [InlineData(0x08u, 0x0Eu, false, 20, Pass)]
+    [InlineData(0x08u, 0x0Eu, false, 35, Pass)]
+    public void EditingKeysUseTheirConfiguredGroup(uint virtualKey, uint scanCode,
+        bool extended, int elapsed, FilterDecision expected)
+    {
+        var filter = new KeyboardDebouncer(new DebounceSettings(
+            intervalMilliseconds: 50, alphanumericIntervalMilliseconds: 20));
+        var key = KeyIdentity.FromKeyboardEvent(virtualKey, scanCode, extended);
+        bool alphanumeric = VirtualKeyClassifier.IsAlphanumeric(virtualKey);
+        Assert.Equal(Pass, filter.Process(key, Down, 0, alphanumeric));
+        Assert.Equal(Pass, filter.Process(key, Up, 10, alphanumeric));
+        Assert.Equal(expected, filter.Process(key, Down, 10 + elapsed, alphanumeric));
+        Assert.Equal(expected, filter.Process(key, Up, 11 + elapsed, alphanumeric));
+    }
+
+    [Theory]
+    [InlineData(0x20u, 0x39u, false)]
+    [InlineData(0x2Eu, 0x53u, true)]
+    [InlineData(0x08u, 0x0Eu, false)]
+    public void ZeroAlphanumericIntervalAlsoDisablesEditingKeySuppression(
+        uint virtualKey, uint scanCode, bool extended)
+    {
+        var filter = new KeyboardDebouncer(new DebounceSettings(
+            intervalMilliseconds: 50, alphanumericIntervalMilliseconds: 0));
+        var key = KeyIdentity.FromKeyboardEvent(virtualKey, scanCode, extended);
+        bool alphanumeric = VirtualKeyClassifier.IsAlphanumeric(virtualKey);
+        Assert.Equal(Pass, filter.Process(key, Down, 0, alphanumeric));
+        Assert.Equal(Pass, filter.Process(key, Up, 1, alphanumeric));
+        Assert.Equal(Pass, filter.Process(key, Down, 2, alphanumeric));
+        Assert.Equal(Pass, filter.Process(key, Up, 3, alphanumeric));
     }
 
     [Theory]
