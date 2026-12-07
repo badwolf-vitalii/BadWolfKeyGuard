@@ -142,7 +142,7 @@ public partial class MainWindow : Window
 
         if (!TryReadInterval(AlphanumericIntervalBox.Text, out int alphanumeric))
         {
-            ShowNotice($"Letters and digits debounce must be between 0 and {DebounceSettings.MaximumIntervalMilliseconds} ms.");
+            ShowNotice($"Letters, digits, Space and Del debounce must be between 0 and {DebounceSettings.MaximumIntervalMilliseconds} ms.");
             AlphanumericIntervalBox.Focus();
             AlphanumericIntervalBox.SelectAll();
             return;
