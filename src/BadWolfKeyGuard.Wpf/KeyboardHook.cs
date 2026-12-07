@@ -1,0 +1,148 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows.Input;
+using BadWolfKeyGuard.Core;
+
+namespace BadWolfKeyGuard.Wpf;
+
+/// <summary>Session-wide low-level keyboard filter, owned by the WPF dispatcher thread.</summary>
+internal sealed class KeyboardHook : IDisposable
+{
+    private const int WhKeyboardLl = 13;
+    private const uint WmKeyDown = 0x0100;
+    private const uint WmKeyUp = 0x0101;
+    private const uint WmSysKeyDown = 0x0104;
+    private const uint WmSysKeyUp = 0x0105;
+    private const uint LlkhfExtended = 0x01;
+    private const uint LlkhfLowerIlInjected = 0x02;
+    private const uint LlkhfInjected = 0x10;
+
+    private readonly KeyboardDebouncer _debouncer;
+    private readonly HookProc _callback;
+    private readonly long _clockStart = Stopwatch.GetTimestamp();
+    private IntPtr _handle;
+
+    public KeyboardHook(KeyboardDebouncer debouncer)
+    {
+        _debouncer = debouncer;
+        _callback = OnKeyboardEvent;
+    }
+
+    public bool HasFault { get; private set; }
+
+    public void Start()
+    {
+        if (_handle != IntPtr.Zero)
+            return;
+
+        IntPtr module = GetModuleHandle(null);
+        if (module == IntPtr.Zero)
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+
+        _handle = SetWindowsHookEx(WhKeyboardLl, _callback, module, 0);
+        if (_handle == IntPtr.Zero)
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
+
+    private IntPtr OnKeyboardEvent(int code, IntPtr wParam, IntPtr lParam)
+    {
+        if (code >= 0 && !HasFault)
+        {
+            try
+            {
+                var message = unchecked((uint)wParam.ToInt64());
+                if (message is WmKeyDown or WmKeyUp or WmSysKeyDown or WmSysKeyUp)
+                {
+                    var data = Marshal.PtrToStructure<KeyboardData>(lParam);
+
+                    // Preserve software-generated input. Only physical events are counted.
+                    if ((data.Flags & (LlkhfInjected | LlkhfLowerIlInjected)) == 0)
+                    {
+                        var key = KeyIdentity.FromKeyboardEvent(data.VirtualKey,
+                            data.ScanCode, (data.Flags & LlkhfExtended) != 0);
+
+                        var kind = message is WmKeyDown or WmSysKeyDown
+                            ? KeyEventKind.Down
+                            : KeyEventKind.Up;
+
+                        long now = (long)Stopwatch.GetElapsedTime(_clockStart).TotalMilliseconds;
+
+                        if (_debouncer.Process(key, kind, now) == FilterDecision.Suppress)
+                            return new IntPtr(1);
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // A hook must never propagate a managed exception into Windows.
+                // Fail open and report the fault on the next UI refresh.
+                HasFault = true;
+            }
+        }
+
+        return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+    }
+
+    public void Dispose()
+    {
+        if (_handle != IntPtr.Zero)
+        {
+            UnhookWindowsHookEx(_handle);
+            _handle = IntPtr.Zero;
+        }
+
+        GC.KeepAlive(_callback);
+    }
+
+    public static string GetKeyName(KeyIdentity key)
+    {
+        if (key.IsVirtualKey)
+        {
+            var name = KeyInterop.KeyFromVirtualKey(unchecked((int)key.Code));
+            return name == Key.None ? $"VK 0x{key.Code:X2}" : name.ToString();
+        }
+
+        int lParam = unchecked((int)((key.Code & 0xFF) << 16));
+        if (key.IsExtended)
+            lParam |= 1 << 24;
+
+        var buffer = new StringBuilder(128);
+        return GetKeyNameText(lParam, buffer, buffer.Capacity) > 0
+            ? buffer.ToString()
+            : $"Scan 0x{key.Code:X2}" + (key.IsExtended ? " (extended)" : "");
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct KeyboardData
+    {
+        public uint VirtualKey;
+        public uint ScanCode;
+        public uint Flags;
+        public uint Time;
+        public UIntPtr ExtraInfo;
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowsHookExW", SetLastError = true)]
+    private static extern IntPtr SetWindowsHookEx(int idHook, HookProc callback,
+        IntPtr module, uint threadId);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool UnhookWindowsHookEx(IntPtr hook);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr CallNextHookEx(IntPtr hook, int code,
+        IntPtr wParam, IntPtr lParam);
+
+    [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW",
+        CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr GetModuleHandle(string? name);
+
+    [DllImport("user32.dll", EntryPoint = "GetKeyNameTextW", CharSet = CharSet.Unicode)]
+    private static extern int GetKeyNameText(int lParam, StringBuilder buffer, int size);
+}

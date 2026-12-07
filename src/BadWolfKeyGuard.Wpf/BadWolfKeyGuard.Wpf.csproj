@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>BadWolfKeyGuard</AssemblyName>
+    <ApplicationIcon>Assets/BadWolfKeyGuard.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BadWolfKeyGuard.Core/BadWolfKeyGuard.Core.csproj" />
+    <Resource Include="Assets/BadWolfKeyGuard.ico" />
+  </ItemGroup>
+</Project>
