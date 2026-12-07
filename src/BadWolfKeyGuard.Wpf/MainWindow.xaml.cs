@@ -17,6 +17,8 @@ public partial class MainWindow : Window
     private readonly KeyboardHook _hook;
     private readonly DispatcherTimer _refreshTimer;
     private AppSettings _settings;
+    // Protection is enabled at every launch; pausing is session-only.
+    private bool _filteringEnabled = true;
     private TrayController? _tray;
     private bool _started;
     private bool _failed;
@@ -27,7 +29,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         _settings = SettingsStore.Load(out var loadError);
-        _debouncer = new KeyboardDebouncer(new DebounceSettings(_settings.FilteringEnabled, _settings.IntervalMilliseconds));
+        _debouncer = new KeyboardDebouncer(CreateDebounceSettings());
         _hook = new KeyboardHook(_debouncer);
 
         ThemeManager.Apply(_settings.DarkTheme);
@@ -35,8 +37,9 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => ThemeManager.ApplyTitleBar(this, _settings.DarkTheme);
 
         VersionText.Text = $"v{typeof(MainWindow).Assembly.GetName().Version?.ToString(3)}";
-        EnabledCheckBox.IsChecked = _settings.FilteringEnabled;
+        EnabledCheckBox.IsChecked = _filteringEnabled;
         IntervalBox.Text = _settings.IntervalMilliseconds.ToString(CultureInfo.InvariantCulture);
+        AlphanumericIntervalBox.Text = _settings.AlphanumericIntervalMilliseconds.ToString(CultureInfo.InvariantCulture);
         CloseCheckBox.IsChecked = _settings.CloseToTray;
         MinimizeCheckBox.IsChecked = _settings.MinimizeToTray;
         UpdateThemeButton();
@@ -100,7 +103,7 @@ public partial class MainWindow : Window
     private void ToggleFromTray()
     {
         if (_started && !_failed && !_closed)
-            SetFiltering(!_settings.FilteringEnabled);
+            SetFiltering(!_filteringEnabled);
     }
 
     private void SetFiltering(bool enabled)
@@ -108,10 +111,9 @@ public partial class MainWindow : Window
         if (!_started || _failed)
             return;
 
-        _settings = _settings with { FilteringEnabled = enabled };
+        _filteringEnabled = enabled;
         EnabledCheckBox.IsChecked = enabled;
         ApplyFilter();
-        SaveSettings();
     }
 
     private void ApplyClick(object sender, RoutedEventArgs e) => ApplyInterval();
@@ -130,33 +132,56 @@ public partial class MainWindow : Window
         if (!_started || _failed)
             return;
 
-        if (!int.TryParse(IntervalBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ||
-            value < 0 || value > DebounceSettings.MaximumIntervalMilliseconds)
+        if (!TryReadInterval(IntervalBox.Text, out int general))
         {
-            ShowNotice($"Enter an interval from 0 to {DebounceSettings.MaximumIntervalMilliseconds} ms. Current interval: {_settings.IntervalMilliseconds} ms.");
+            ShowNotice($"General debounce must be between 0 and {DebounceSettings.MaximumIntervalMilliseconds} ms.");
+            IntervalBox.Focus();
+            IntervalBox.SelectAll();
             return;
         }
 
-        _settings = _settings with { IntervalMilliseconds = value };
-        IntervalBox.Text = value.ToString(CultureInfo.InvariantCulture);
+        if (!TryReadInterval(AlphanumericIntervalBox.Text, out int alphanumeric))
+        {
+            ShowNotice($"Letters and digits debounce must be between 0 and {DebounceSettings.MaximumIntervalMilliseconds} ms.");
+            AlphanumericIntervalBox.Focus();
+            AlphanumericIntervalBox.SelectAll();
+            return;
+        }
+
+        _settings = _settings with
+        {
+            IntervalMilliseconds = general,
+            AlphanumericIntervalMilliseconds = alphanumeric
+        };
+        IntervalBox.Text = general.ToString(CultureInfo.InvariantCulture);
+        AlphanumericIntervalBox.Text = alphanumeric.ToString(CultureInfo.InvariantCulture);
         ApplyFilter();
         SaveSettings();
     }
 
+    private static bool TryReadInterval(string text, out int interval)
+        => int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out interval)
+            && interval >= 0 && interval <= DebounceSettings.MaximumIntervalMilliseconds;
+
+    private DebounceSettings CreateDebounceSettings()
+        => new(_filteringEnabled, _settings.IntervalMilliseconds,
+            alphanumericIntervalMilliseconds: _settings.AlphanumericIntervalMilliseconds);
+
     private void ApplyFilter()
     {
-        _debouncer.UpdateSettings(new DebounceSettings(_settings.FilteringEnabled, _settings.IntervalMilliseconds));
+        _debouncer.UpdateSettings(CreateDebounceSettings());
         UpdateStatus();
     }
 
     private void UpdateStatus()
     {
-        bool active = _settings.FilteringEnabled && _settings.IntervalMilliseconds > 0;
+        bool active = _filteringEnabled &&
+            (_settings.IntervalMilliseconds > 0 || _settings.AlphanumericIntervalMilliseconds > 0);
         StatusText.Text = active
-            ? $"Filtering active · {_settings.IntervalMilliseconds} ms"
-            : _settings.FilteringEnabled ? "Monitoring only · 0 ms interval" : "Monitoring only · filtering disabled";
+            ? "Filtering active"
+            : _filteringEnabled ? "Monitoring only · both intervals are 0 ms" : "Monitoring only · filtering disabled";
         StatusDot.SetResourceReference(Shape.FillProperty, active ? "SuccessInk" : "Muted");
-        _tray?.Update(_settings.FilteringEnabled, _started && !_failed);
+        _tray?.Update(_filteringEnabled, _started && !_failed, active);
     }
 
     private void ThemeClick(object sender, RoutedEventArgs e)
@@ -313,11 +338,12 @@ public partial class MainWindow : Window
         EnabledCheckBox.IsChecked = false;
         EnabledCheckBox.IsEnabled = false;
         IntervalBox.IsEnabled = false;
+        AlphanumericIntervalBox.IsEnabled = false;
         ApplyButton.IsEnabled = false;
         StatusText.Text = "Keyboard monitor unavailable";
         StatusDot.SetResourceReference(Shape.FillProperty, "DangerInk");
         ShowNotice(message);
-        _tray?.Update(false, false);
+        _tray?.Update(false, false, false);
     }
 
     protected override void OnClosed(EventArgs e)

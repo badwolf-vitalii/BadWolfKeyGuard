@@ -42,12 +42,12 @@ internal sealed class TrayController : IDisposable
         };
     }
 
-    public void Update(bool enabled, bool available)
+    public void Update(bool enabled, bool available, bool active)
     {
         _protection.Enabled = available;
         _protection.Checked = enabled && available;
         _notify.Text = !available ? "BadWolfKeyGuard - monitoring unavailable"
-            : enabled ? "BadWolfKeyGuard - filtering active"
+            : active ? "BadWolfKeyGuard - filtering active"
             : "BadWolfKeyGuard - monitoring only";
     }
 

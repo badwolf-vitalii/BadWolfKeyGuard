@@ -25,7 +25,9 @@ public sealed class KeyboardDebouncer
     /// Monotonic millisecond timestamp, e.g. Environment.TickCount64.
     /// Use the same time source for all events.
     /// </param>
-    public FilterDecision Process(KeyIdentity key, KeyEventKind kind, long timestampMilliseconds)
+    /// <param name="isAlphanumeric">Whether this event's virtual key belongs to the letter/digit group. Only used for a new down cycle.</param>
+    public FilterDecision Process(KeyIdentity key, KeyEventKind kind, long timestampMilliseconds,
+        bool isAlphanumeric = false)
     {
         if (kind == KeyEventKind.Up)
             return Release(key, timestampMilliseconds);
@@ -46,7 +48,7 @@ public sealed class KeyboardDebouncer
         if (state.Phase == PressPhase.Suppressed)
             return FilterDecision.Suppress;
 
-        var interval = _settings.GetIntervalMilliseconds(key);
+        var interval = _settings.GetIntervalMilliseconds(key, isAlphanumeric);
         if (interval > 0 &&
             state.LastAcceptedRelease is long releasedAt &&
             timestampMilliseconds >= releasedAt &&

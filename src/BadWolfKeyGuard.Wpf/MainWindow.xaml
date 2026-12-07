@@ -56,22 +56,38 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel Margin="0,0,12,0">
+                <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
                     <CheckBox x:Name="EnabledCheckBox" Style="{StaticResource ProtectionSwitch}" Content="Keyboard filtering"
                               FontSize="15" FontWeight="SemiBold" Click="FilterChanged"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                        <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{DynamicResource Muted}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                    <DockPanel Margin="0,10,0,0">
+                        <Ellipse x:Name="StatusDot" DockPanel.Dock="Left" Width="8" Height="8" Fill="{DynamicResource Muted}" Margin="0,0,7,0" VerticalAlignment="Center"/>
                         <TextBlock x:Name="StatusText" Style="{StaticResource MutedText}" Text="Starting keyboard monitor..."/>
-                    </StackPanel>
+                    </DockPanel>
                 </StackPanel>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="Debounce interval" Style="{StaticResource MutedText}" FontSize="12" Margin="0,0,0,5"/>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBox x:Name="IntervalBox" Width="72" Text="50" KeyDown="IntervalKeyDown"/>
-                        <TextBlock Text="ms" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="7,0,10,0"/>
-                        <Button x:Name="ApplyButton" Content="Apply" Style="{StaticResource PrimaryButton}" Click="ApplyClick"/>
-                    </StackPanel>
-                </StackPanel>
+                <Grid Grid.Column="1" VerticalAlignment="Center">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="72"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.ColumnSpan="4" Text="Debounce intervals" Style="{StaticResource MutedText}" FontSize="12" Margin="0,0,0,5"/>
+                    <TextBlock Grid.Row="1" Text="General" VerticalAlignment="Center" Margin="0,0,12,6"/>
+                    <TextBox Grid.Row="1" Grid.Column="1" x:Name="IntervalBox" Text="50" KeyDown="IntervalKeyDown" Margin="0,0,0,6"/>
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="ms" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="7,0,10,6"/>
+                    <TextBlock Grid.Row="2" Text="Letters and digits" VerticalAlignment="Center"
+                               Margin="0,0,12,0" ToolTip="A-Z, 0-9 and NumPad digits"/>
+                    <TextBox Grid.Row="2" Grid.Column="1" x:Name="AlphanumericIntervalBox" Text="20" KeyDown="IntervalKeyDown"
+                             ToolTip="A-Z, 0-9 and NumPad digits"/>
+                    <TextBlock Grid.Row="2" Grid.Column="2" Text="ms" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="7,0,10,0"/>
+                    <Button Grid.Row="1" Grid.RowSpan="2" Grid.Column="3" x:Name="ApplyButton" Content="Apply"
+                            VerticalAlignment="Center" Style="{StaticResource PrimaryButton}" Click="ApplyClick"/>
+                </Grid>
             </Grid>
         </Border>
 

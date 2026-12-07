@@ -69,7 +69,8 @@ internal sealed class KeyboardHook : IDisposable
 
                         long now = (long)Stopwatch.GetElapsedTime(_clockStart).TotalMilliseconds;
 
-                        if (_debouncer.Process(key, kind, now) == FilterDecision.Suppress)
+                        if (_debouncer.Process(key, kind, now,
+                                VirtualKeyClassifier.IsAlphanumeric(data.VirtualKey)) == FilterDecision.Suppress)
                             return new IntPtr(1);
                     }
                 }
