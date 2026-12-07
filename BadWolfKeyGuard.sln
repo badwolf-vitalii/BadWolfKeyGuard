@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BadWolfKeyGuard.Core", "src\BadWolfKeyGuard.Core\BadWolfKeyGuard.Core.csproj", "{99AF3B90-1B4D-44C7-B1D3-65F5C36DD51B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BadWolfKeyGuard.Core.Tests", "tests\BadWolfKeyGuard.Core.Tests\BadWolfKeyGuard.Core.Tests.csproj", "{6A589AE3-A52D-4D0A-ABEE-6088658B9EF2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{99AF3B90-1B4D-44C7-B1D3-65F5C36DD51B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{99AF3B90-1B4D-44C7-B1D3-65F5C36DD51B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{99AF3B90-1B4D-44C7-B1D3-65F5C36DD51B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{99AF3B90-1B4D-44C7-B1D3-65F5C36DD51B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6A589AE3-A52D-4D0A-ABEE-6088658B9EF2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6A589AE3-A52D-4D0A-ABEE-6088658B9EF2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6A589AE3-A52D-4D0A-ABEE-6088658B9EF2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6A589AE3-A52D-4D0A-ABEE-6088658B9EF2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
