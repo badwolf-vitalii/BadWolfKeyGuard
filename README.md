@@ -19,7 +19,7 @@ The default interval is 50 ms; configurable intervals are 0–1000 ms, where zer
 Use the .NET 8 SDK or Visual Studio 2022 (17.8 or later).
 
 ```sh
-dotnet test BadWolfKeyGuard.sln --configuration Release
+dotnet test src/BadWolfKeyGuard.sln --configuration Release
 ```
 
 ## Limitations

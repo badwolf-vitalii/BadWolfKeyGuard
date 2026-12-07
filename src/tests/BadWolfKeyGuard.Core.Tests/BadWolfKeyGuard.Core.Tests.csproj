@@ -11,6 +11,6 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <ProjectReference Include="../../src/BadWolfKeyGuard.Core/BadWolfKeyGuard.Core.csproj" />
+    <ProjectReference Include="../../BadWolfKeyGuard.Core/BadWolfKeyGuard.Core.csproj" />
   </ItemGroup>
 </Project>
