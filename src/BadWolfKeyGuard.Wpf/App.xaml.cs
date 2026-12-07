@@ -11,6 +11,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        bool startInTray = e.Args.Contains("--tray", StringComparer.OrdinalIgnoreCase);
         _instance = new Mutex(false, @"Local\BadWolfKeyGuard.SingleInstance");
         try
         {
@@ -23,14 +24,23 @@ public partial class App : Application
 
         if (!_ownsMutex)
         {
-            MessageBox.Show("BadWolfKeyGuard is already running.",
-                "BadWolfKeyGuard", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (!startInTray)
+                MessageBox.Show("BadWolfKeyGuard is already running. Open it from the notification area.",
+                    "BadWolfKeyGuard", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
         }
 
-        MainWindow = new MainWindow();
-        MainWindow.Show();
+        var window = new MainWindow();
+        MainWindow = window;
+        window.Start(startInTray);
+    }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        if (MainWindow is MainWindow window)
+            window.AllowExit();
+        base.OnSessionEnding(e);
     }
 
     protected override void OnExit(ExitEventArgs e)
