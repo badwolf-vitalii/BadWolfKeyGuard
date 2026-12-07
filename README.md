@@ -1,7 +1,10 @@
 # BadWolfKeyGuard
 
-A Windows keyboard chatter filtering utility in development, built on .NET 8.
-The WPF application is executable on Windows; the Core is independent of Windows and can be tested without a keyboard hook.
+A Windows keyboard chatter filtering utility built on .NET 8 and WPF.
+
+**Current version:** 0.1.0
+
+The application monitors physical key presses and optionally suppresses unintended rapid repeat press cycles. The cross-platform Core can be tested independently of the Windows keyboard hook.
 
 ## Current implementation
 
@@ -9,11 +12,12 @@ The WPF application is executable on Windows; the Core is independent of Windows
 - Repeated press cycles within the configured interval after an accepted release are suppressed, including their corresponding releases.
 - Typematic repeats of accepted key presses pass without delay.
 - Independent physical key identities (scan code and extended-key flag, with virtual-key fallback).
-- Global and per-key intervals, a global bypass, and aggregate accepted/suppressed press counts.
+- Configurable global debounce interval, global filtering bypass, and aggregate accepted/blocked press counts. The Core also supports per-key intervals; per-key settings are not yet exposed in the desktop UI.
 - No recorded input text or sequence of keystrokes.
 - Session-wide Windows low-level keyboard hook, with injected input passed through unchanged.
-- Compact WPF dashboard with live aggregate key statistics and BadWolfLauncher-inspired light and dark themes.
-- Notification area icon, hide/restore controls, and optional Windows startup.
+- Compact WPF dashboard with live aggregate key statistics and consistent light and dark themes.
+- Shared application icon embedded in the executable and used by the window, taskbar, and notification area.
+- Notification area hide/restore controls and optional Windows startup.
 - Persistent filtering, interval, theme, and window behavior settings.
 
 The default interval is 50 ms; configurable intervals are 0–1000 ms, where zero disables suppression. Settings changes apply at the next press cycle. A blocked cycle remains blocked until its release to prevent unmatched input events.
@@ -32,7 +36,10 @@ On the first launch, filtering is off and the interval is 50 ms. Enable **Keyboa
 
 ## Desktop controls
 
-- **Light theme / Dark theme:** switch appearance immediately.
+- **Keyboard filtering:** enable or disable suppression while aggregate monitoring remains active.
+- **Debounce interval:** enter an interval in milliseconds, then choose **Apply** or press Enter.
+- **Reset statistics:** clear the current session's aggregate counters.
+- **Light theme / Dark theme:** switch the entire window's appearance immediately.
 - **Settings (F10):** configure Windows startup and the behavior of the minimize and close buttons.
 - **Hide to tray (Esc):** hide the window while monitoring continues. Minimize and close also hide the window by default; both behaviors can be disabled independently.
 - **Tray icon:** double-click to reopen the window, or use its context menu to open, toggle filtering or exit. **Exit** fully stops monitoring.
