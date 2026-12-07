@@ -2,7 +2,7 @@
 
 A Windows keyboard chatter filtering utility built on .NET 8 and WPF.
 
-**Current version:** 0.1.0
+**Current version:** 0.2.0
 
 The application monitors physical key presses and optionally suppresses unintended rapid repeat press cycles. The cross-platform Core can be tested independently of the Windows keyboard hook.
 
