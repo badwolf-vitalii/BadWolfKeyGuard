@@ -67,7 +67,6 @@ public partial class MainWindow : Window
         try
         {
             _tray = new TrayController(Dispatcher, RestoreFromTray, ToggleFromTray, ExitApplication);
-            Icon = _tray.CreateWindowIcon();
         }
         catch (Exception ex)
         {
