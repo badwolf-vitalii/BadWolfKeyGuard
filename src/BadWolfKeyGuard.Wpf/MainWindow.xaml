@@ -80,10 +80,10 @@
                     <TextBlock Grid.Row="1" Text="General" VerticalAlignment="Center" Margin="0,0,12,6"/>
                     <TextBox Grid.Row="1" Grid.Column="1" x:Name="IntervalBox" Text="50" KeyDown="IntervalKeyDown" Margin="0,0,0,6"/>
                     <TextBlock Grid.Row="1" Grid.Column="2" Text="ms" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="7,0,10,6"/>
-                    <TextBlock Grid.Row="2" Text="Letters, digits, Space, Del" VerticalAlignment="Center"
-                               Margin="0,0,12,0" ToolTip="A-Z, 0-9, NumPad digits, Space and Delete"/>
+                    <TextBlock Grid.Row="2" Text="Letters, digits, Space, Del, Backspace" TextWrapping="Wrap" MaxWidth="190" VerticalAlignment="Center"
+                               Margin="0,0,12,0" ToolTip="A-Z, 0-9, NumPad digits, Space, Delete and Backspace"/>
                     <TextBox Grid.Row="2" Grid.Column="1" x:Name="AlphanumericIntervalBox" Text="20" KeyDown="IntervalKeyDown"
-                             ToolTip="A-Z, 0-9, NumPad digits, Space and Delete"/>
+                             ToolTip="A-Z, 0-9, NumPad digits, Space, Delete and Backspace"/>
                     <TextBlock Grid.Row="2" Grid.Column="2" Text="ms" Style="{StaticResource MutedText}" VerticalAlignment="Center" Margin="7,0,10,0"/>
                     <Button Grid.Row="1" Grid.RowSpan="2" Grid.Column="3" x:Name="ApplyButton" Content="Apply"
                             VerticalAlignment="Center" Style="{StaticResource PrimaryButton}" Click="ApplyClick"/>

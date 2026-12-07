@@ -21,7 +21,7 @@ public sealed class AlphanumericDebounceTests
     [InlineData(0x69u, true)]
     [InlineData(0x20u, true)]
     [InlineData(0x2Eu, true)]
-    [InlineData(0x08u, false)]
+    [InlineData(0x08u, true)]
     [InlineData(0x0Du, false)]
     [InlineData(0x21u, false)]
     [InlineData(0x2Du, false)]
@@ -59,8 +59,9 @@ public sealed class AlphanumericDebounceTests
     [InlineData(0x2Eu, 0x53u, true, 19, Suppress)]
     [InlineData(0x2Eu, 0x53u, true, 20, Pass)]
     [InlineData(0x2Eu, 0x53u, false, 20, Pass)]
-    [InlineData(0x08u, 0x0Eu, false, 20, Suppress)]
-    [InlineData(0x08u, 0x0Eu, false, 50, Pass)]
+    [InlineData(0x08u, 0x0Eu, false, 19, Suppress)]
+    [InlineData(0x08u, 0x0Eu, false, 20, Pass)]
+    [InlineData(0x08u, 0x0Eu, false, 35, Pass)]
     public void EditingKeysUseTheirConfiguredGroup(uint virtualKey, uint scanCode,
         bool extended, int elapsed, FilterDecision expected)
     {
@@ -77,7 +78,8 @@ public sealed class AlphanumericDebounceTests
     [Theory]
     [InlineData(0x20u, 0x39u, false)]
     [InlineData(0x2Eu, 0x53u, true)]
-    public void ZeroAlphanumericIntervalAlsoDisablesSpaceAndDeleteSuppression(
+    [InlineData(0x08u, 0x0Eu, false)]
+    public void ZeroAlphanumericIntervalAlsoDisablesEditingKeySuppression(
         uint virtualKey, uint scanCode, bool extended)
     {
         var filter = new KeyboardDebouncer(new DebounceSettings(
