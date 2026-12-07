@@ -2,7 +2,7 @@
 
 A Windows keyboard chatter filtering utility built on .NET 8 and WPF.
 
-**Current version:** 0.2.0
+**Current version:** 0.2.1
 
 The application monitors physical key presses and optionally suppresses unintended rapid repeat press cycles. The cross-platform Core can be tested independently of the Windows keyboard hook.
 
@@ -37,7 +37,7 @@ Keyboard filtering is enabled at every launch, including Windows startup. You ca
 ## Desktop controls
 
 - **Keyboard filtering:** enable or disable suppression while aggregate monitoring remains active.
-- **Debounce intervals:** set General and Letters, digits, Space, Del, Backspace independently in milliseconds, then choose **Apply** or press Enter in either field. A lower alphanumeric interval allows faster intentional repeated characters without changing the general interval.
+- **Debounce intervals:** set General and Letters, digits, Space, Del, Backspace independently in milliseconds, then choose **Apply** or press Enter in either field. A lower alphanumeric interval allows faster intentional repeated characters and repeated text-editing key presses without changing the general interval.
 - **Reset statistics:** clear the current session's aggregate counters.
 - **Light theme / Dark theme:** switch the entire window's appearance immediately.
 - **Settings (F10):** configure Windows startup and the behavior of the minimize and close buttons.
