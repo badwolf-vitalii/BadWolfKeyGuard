@@ -15,6 +15,8 @@ public partial class MainWindow : Window
 {
     private readonly KeyboardDebouncer _debouncer;
     private readonly KeyboardHook _hook;
+    private readonly KeyboardLayoutSwitcher _layoutSwitcher = new();
+    private readonly DispatcherTimer _layoutRefreshTimer;
     private readonly DispatcherTimer _refreshTimer;
     private AppSettings _settings;
     // Protection is enabled at every launch; pausing is session-only.
@@ -30,7 +32,10 @@ public partial class MainWindow : Window
     {
         _settings = SettingsStore.Load(out var loadError);
         _debouncer = new KeyboardDebouncer(CreateDebounceSettings());
-        _hook = new KeyboardHook(_debouncer);
+        _hook = new KeyboardHook(_debouncer, _layoutSwitcher.TrySwitch)
+        {
+            LayoutShortcutCount = _settings.LayoutShortcutCount
+        };
 
         ThemeManager.Apply(_settings.DarkTheme);
         InitializeComponent();
@@ -42,6 +47,9 @@ public partial class MainWindow : Window
         AlphanumericIntervalBox.Text = _settings.AlphanumericIntervalMilliseconds.ToString(CultureInfo.InvariantCulture);
         CloseCheckBox.IsChecked = _settings.CloseToTray;
         MinimizeCheckBox.IsChecked = _settings.MinimizeToTray;
+        LayoutShortcutCountBox.ItemsSource = Enumerable.Range(0, 10).ToArray();
+        LayoutShortcutCountBox.SelectedIndex = _settings.LayoutShortcutCount;
+        LayoutShortcutCountBox.SelectionChanged += LayoutShortcutCountChanged;
         UpdateThemeButton();
         ShowNotice(loadError);
 
@@ -60,6 +68,11 @@ public partial class MainWindow : Window
             Interval = TimeSpan.FromMilliseconds(500)
         };
         _refreshTimer.Tick += (_, _) => RefreshStatistics();
+        _layoutRefreshTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromSeconds(2)
+        };
+        _layoutRefreshTimer.Tick += (_, _) => RefreshLayoutMapping();
     }
 
     internal void Start(bool startInTray)
@@ -83,10 +96,12 @@ public partial class MainWindow : Window
 
         try
         {
+            RefreshLayoutMapping();
             _hook.Start();
             _started = true;
             UpdateStatus();
             _refreshTimer.Start();
+            _layoutRefreshTimer.Start();
         }
         catch (Win32Exception ex)
         {
@@ -199,8 +214,37 @@ public partial class MainWindow : Window
     private void SettingsClick(object sender, RoutedEventArgs e) => ToggleSettings();
 
     private void ToggleSettings()
-        => SettingsPanel.Visibility = SettingsPanel.Visibility == Visibility.Visible
+    {
+        SettingsPanel.Visibility = SettingsPanel.Visibility == Visibility.Visible
             ? Visibility.Collapsed : Visibility.Visible;
+        if (SettingsPanel.Visibility == Visibility.Visible)
+            RefreshLayoutMapping();
+    }
+
+    private void LayoutShortcutCountChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (LayoutShortcutCountBox.SelectedIndex < 0)
+            return;
+
+        _settings = _settings with { LayoutShortcutCount = LayoutShortcutCountBox.SelectedIndex };
+        _hook.LayoutShortcutCount = _settings.LayoutShortcutCount;
+        RefreshLayoutMapping();
+        SaveSettings();
+    }
+
+    private void RefreshLayoutMapping()
+    {
+        if (_settings.LayoutShortcutCount > 0)
+            _layoutSwitcher.Refresh();
+
+        if (!IsVisible && _started)
+            return;
+
+        string mapping = _layoutSwitcher.Describe(_settings.LayoutShortcutCount);
+        if (LayoutMappingText.Text != mapping)
+            LayoutMappingText.Text = mapping;
+        LayoutMappingText.ToolTip = mapping;
+    }
 
     private void StartupChanged(object sender, RoutedEventArgs e)
     {
@@ -339,6 +383,7 @@ public partial class MainWindow : Window
         EnabledCheckBox.IsEnabled = false;
         IntervalBox.IsEnabled = false;
         AlphanumericIntervalBox.IsEnabled = false;
+        LayoutShortcutCountBox.IsEnabled = false;
         ApplyButton.IsEnabled = false;
         StatusText.Text = "Keyboard monitor unavailable";
         StatusDot.SetResourceReference(Shape.FillProperty, "DangerInk");
@@ -350,6 +395,7 @@ public partial class MainWindow : Window
     {
         _closed = true;
         _refreshTimer.Stop();
+        _layoutRefreshTimer.Stop();
         _hook.Dispose();
         _tray?.Dispose();
         base.OnClosed(e);

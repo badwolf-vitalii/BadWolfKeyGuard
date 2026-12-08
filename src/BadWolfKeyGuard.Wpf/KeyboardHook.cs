@@ -20,17 +20,26 @@ internal sealed class KeyboardHook : IDisposable
     private const uint LlkhfInjected = 0x10;
 
     private readonly KeyboardDebouncer _debouncer;
+    private readonly LayoutShortcutRouter _layoutShortcuts = new();
+    private readonly Func<int, bool> _trySwitchLayout;
     private readonly HookProc _callback;
     private readonly long _clockStart = Stopwatch.GetTimestamp();
     private IntPtr _handle;
 
-    public KeyboardHook(KeyboardDebouncer debouncer)
+    public KeyboardHook(KeyboardDebouncer debouncer, Func<int, bool> trySwitchLayout)
     {
         _debouncer = debouncer;
+        _trySwitchLayout = trySwitchLayout;
         _callback = OnKeyboardEvent;
     }
 
     public bool HasFault { get; private set; }
+
+    public int LayoutShortcutCount
+    {
+        get => _layoutShortcuts.Count;
+        set => _layoutShortcuts.Count = value;
+    }
 
     public void Start()
     {
@@ -40,6 +49,10 @@ internal sealed class KeyboardHook : IDisposable
         IntPtr module = GetModuleHandle(null);
         if (module == IntPtr.Zero)
             throw new Win32Exception(Marshal.GetLastWin32Error());
+
+        for (uint vk = 0x31; vk <= 0x39; vk++)
+            if (IsDown(vk))
+                _layoutShortcuts.MarkInitiallyHeld(vk);
 
         _handle = SetWindowsHookEx(WhKeyboardLl, _callback, module, 0);
         if (_handle == IntPtr.Zero)
@@ -67,6 +80,11 @@ internal sealed class KeyboardHook : IDisposable
                             ? KeyEventKind.Down
                             : KeyEventKind.Up;
 
+                        bool winShiftOnly = kind == KeyEventKind.Down && LayoutShortcutRouter.IsShortcutDigit(data.VirtualKey)
+                            && _layoutShortcuts.Count > 0 && IsWinShiftOnly();
+                        if (_layoutShortcuts.ShouldSuppress(key, data.VirtualKey, kind, winShiftOnly, _trySwitchLayout))
+                            return new IntPtr(1);
+
                         long now = (long)Stopwatch.GetElapsedTime(_clockStart).TotalMilliseconds;
 
                         if (_debouncer.Process(key, kind, now,
@@ -85,6 +103,14 @@ internal sealed class KeyboardHook : IDisposable
 
         return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
     }
+
+    private static bool IsWinShiftOnly()
+        => (IsDown(0x5B) || IsDown(0x5C)) // left/right Win
+            && (IsDown(0xA0) || IsDown(0xA1)) // left/right Shift
+            && !IsDown(0xA2) && !IsDown(0xA3) // Ctrl
+            && !IsDown(0xA4) && !IsDown(0xA5); // Alt
+
+    private static bool IsDown(uint virtualKey) => (GetAsyncKeyState((int)virtualKey) & 0x8000) != 0;
 
     public void Dispose()
     {
@@ -135,6 +161,9 @@ internal sealed class KeyboardHook : IDisposable
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool UnhookWindowsHookEx(IntPtr hook);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int virtualKey);
 
     [DllImport("user32.dll")]
     private static extern IntPtr CallNextHookEx(IntPtr hook, int code,

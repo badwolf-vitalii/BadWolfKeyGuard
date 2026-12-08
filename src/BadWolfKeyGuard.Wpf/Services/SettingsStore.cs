@@ -9,6 +9,7 @@ internal sealed record AppSettings
     public bool DarkTheme { get; init; }
     public int IntervalMilliseconds { get; init; } = DebounceSettings.DefaultIntervalMilliseconds;
     public int AlphanumericIntervalMilliseconds { get; init; } = DebounceSettings.DefaultAlphanumericIntervalMilliseconds;
+    public int LayoutShortcutCount { get; init; }
     public bool CloseToTray { get; init; } = true;
     public bool MinimizeToTray { get; init; } = true;
 }
@@ -36,7 +37,8 @@ internal static class SettingsStore
                 IntervalMilliseconds = Math.Clamp(settings.IntervalMilliseconds, 0,
                     DebounceSettings.MaximumIntervalMilliseconds),
                 AlphanumericIntervalMilliseconds = Math.Clamp(settings.AlphanumericIntervalMilliseconds, 0,
-                    DebounceSettings.MaximumIntervalMilliseconds)
+                    DebounceSettings.MaximumIntervalMilliseconds),
+                LayoutShortcutCount = Math.Clamp(settings.LayoutShortcutCount, 0, 9)
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or SecurityException)
