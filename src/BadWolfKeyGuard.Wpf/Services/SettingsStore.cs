@@ -10,6 +10,7 @@ internal sealed record AppSettings
     public int IntervalMilliseconds { get; init; } = DebounceSettings.DefaultIntervalMilliseconds;
     public int AlphanumericIntervalMilliseconds { get; init; } = DebounceSettings.DefaultAlphanumericIntervalMilliseconds;
     public int LayoutShortcutCount { get; init; }
+    public LayoutDigitSource LayoutShortcutSource { get; init; } = LayoutDigitSource.TopRow;
     public bool CloseToTray { get; init; } = true;
     public bool MinimizeToTray { get; init; } = true;
 }
@@ -38,7 +39,8 @@ internal static class SettingsStore
                     DebounceSettings.MaximumIntervalMilliseconds),
                 AlphanumericIntervalMilliseconds = Math.Clamp(settings.AlphanumericIntervalMilliseconds, 0,
                     DebounceSettings.MaximumIntervalMilliseconds),
-                LayoutShortcutCount = Math.Clamp(settings.LayoutShortcutCount, 0, 9)
+                LayoutShortcutCount = Math.Clamp(settings.LayoutShortcutCount, 0, 9),
+                LayoutShortcutSource = LayoutShortcutRouter.NormalizeSource(settings.LayoutShortcutSource)
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or SecurityException)

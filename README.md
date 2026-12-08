@@ -19,7 +19,7 @@ The application monitors physical key presses and optionally suppresses unintend
 - Shared application icon embedded in the executable and used by the window, taskbar, and notification area.
 - Notification area hide/restore controls and optional Windows startup.
 - Optional Win+Shift+1–9 keyboard layout switching, independent of chatter filtering.
-- Persistent debounce intervals, theme, layout shortcut count and window behavior settings. Filtering is enabled at every launch.
+- Persistent debounce intervals, theme, layout shortcut count and digit source, and window behavior settings. Filtering is enabled at every launch.
 
 The default general interval is 50 ms and the default letters/digits interval is 20 ms. The latter applies to Windows virtual keys A–Z, top-row 0–9, NumPad 0–9 in numeric mode, Space, Delete and Backspace; all other keys, including layout-specific OEM keys, use the general interval. Both accept 0–1000 ms, where zero disables suppression for the respective group. Explicit per-key Core overrides take precedence. Settings changes apply at the next press cycle. A blocked cycle remains blocked until its release to prevent unmatched input events.
 
@@ -46,13 +46,13 @@ Keyboard filtering is enabled at every launch, including Windows startup. You ca
 - **Tray icon:** double-click to reopen the window, or use its context menu to open, toggle filtering or exit. **Exit** fully stops monitoring.
 - **Start with Windows:** optional, off by default. Registers the current executable in the current user's Windows Run registry key, without administrator rights. Windows launches the application with `--tray`; the window remains hidden unless initialization fails. Disable the option before moving the executable, then re-enable it at its new location.
 
-Settings are saved locally in `%LOCALAPPDATA%/BadWolfKeyGuard/settings.json`. Both intervals, theme, layout shortcut count and window preferences are restored on launch. Previous settings files without an alphanumeric interval use 20 ms; any legacy saved filtering state is ignored. Statistics are session-only; no input text or sequence of presses is persisted.
+Settings are saved locally in `%LOCALAPPDATA%/BadWolfKeyGuard/settings.json`. Both intervals, theme, layout shortcut count, digit source and window preferences are restored on launch. Previous settings files without an alphanumeric interval use 20 ms; any legacy saved filtering state is ignored. Statistics are session-only; no input text or sequence of presses is persisted.
 
 ## Keyboard layout shortcuts
 
 Open Settings (F10) and select the number of shortcuts to override (0–9). The default is 0, which leaves Windows shortcuts unchanged.
 
-For example, with 4 selected, Win+Shift+1, 2, 3 and 4 request the corresponding numbered input locale. Win+Shift+5–9 and Win+Shift+0 retain their Windows handling. Only top-row digits are used; NumPad keys and combinations with Ctrl or Alt are not captured. Either left or right Win/Shift works. A missing layout or a failed attempt to post the request leaves the shortcut to Windows. The feature remains active in the tray and is independent of the chatter-filtering switch.
+For example, with 4 selected, Win+Shift+1, 2, 3 and 4 request the corresponding numbered input locale. Win+Shift+5–9 and Win+Shift+0 retain their Windows handling. Select **Digit keys** to choose **Top row** (default), **NumPad**, or **Both**. Both blocks map the same digits 1–9 to the same layouts, using the configured count. The choice is saved, and older settings default to Top row. Physical scan codes distinguish keypad digits from the dedicated navigation cluster, even when Shift or NumLock changes the reported virtual key. NumPad shortcuts use the physical digit positions regardless of NumLock. Zero, keypad operators, dedicated navigation keys and combinations with Ctrl or Alt are not captured. Either left or right Win/Shift works. A missing layout or a failed attempt to post the request leaves the shortcut to Windows. The feature remains active in the tray and is independent of the chatter-filtering switch.
 
 The mapping uses loaded Windows input locales, preferring the current user's Keyboard Layout Preload/Substitutes ordering where it can be resolved. Unmatched layouts retain a stable enumeration order during the session. The Settings preview (hover for the full list) shows the actual mapping. Windows does not guarantee that the loaded-locale list exactly matches the Win+Space picker, particularly for IMEs and multiple variants of one language. The cached mapping refreshes every two seconds while shortcuts are enabled and when Settings opens.
 

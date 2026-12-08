@@ -34,7 +34,8 @@ public partial class MainWindow : Window
         _debouncer = new KeyboardDebouncer(CreateDebounceSettings());
         _hook = new KeyboardHook(_debouncer, _layoutSwitcher.TrySwitch)
         {
-            LayoutShortcutCount = _settings.LayoutShortcutCount
+            LayoutShortcutCount = _settings.LayoutShortcutCount,
+            LayoutShortcutSource = _settings.LayoutShortcutSource
         };
 
         ThemeManager.Apply(_settings.DarkTheme);
@@ -50,6 +51,9 @@ public partial class MainWindow : Window
         LayoutShortcutCountBox.ItemsSource = Enumerable.Range(0, 10).ToArray();
         LayoutShortcutCountBox.SelectedIndex = _settings.LayoutShortcutCount;
         LayoutShortcutCountBox.SelectionChanged += LayoutShortcutCountChanged;
+        LayoutShortcutSourceBox.ItemsSource = new[] { "Top row", "NumPad", "Both" };
+        LayoutShortcutSourceBox.SelectedIndex = (int)_settings.LayoutShortcutSource;
+        LayoutShortcutSourceBox.SelectionChanged += LayoutShortcutSourceChanged;
         UpdateThemeButton();
         ShowNotice(loadError);
 
@@ -232,6 +236,17 @@ public partial class MainWindow : Window
         SaveSettings();
     }
 
+    private void LayoutShortcutSourceChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (LayoutShortcutSourceBox.SelectedIndex < 0)
+            return;
+
+        var source = LayoutShortcutRouter.NormalizeSource((LayoutDigitSource)LayoutShortcutSourceBox.SelectedIndex);
+        _settings = _settings with { LayoutShortcutSource = source };
+        _hook.LayoutShortcutSource = source;
+        SaveSettings();
+    }
+
     private void RefreshLayoutMapping()
     {
         if (_settings.LayoutShortcutCount > 0)
@@ -384,6 +399,7 @@ public partial class MainWindow : Window
         IntervalBox.IsEnabled = false;
         AlphanumericIntervalBox.IsEnabled = false;
         LayoutShortcutCountBox.IsEnabled = false;
+        LayoutShortcutSourceBox.IsEnabled = false;
         ApplyButton.IsEnabled = false;
         StatusText.Text = "Keyboard monitor unavailable";
         StatusDot.SetResourceReference(Shape.FillProperty, "DangerInk");

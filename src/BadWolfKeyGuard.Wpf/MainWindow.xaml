@@ -115,9 +115,20 @@
                         BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
                     <StackPanel>
                         <DockPanel LastChildFill="True">
-                            <ComboBox x:Name="LayoutShortcutCountBox" DockPanel.Dock="Right" Width="76"
-                                      Margin="12,0,0,0" MaxDropDownHeight="280"
-                                      ToolTip="Number of shortcuts to override, from 0 (disabled) to 9"/>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                                <StackPanel Margin="0,0,8,0">
+                                    <TextBlock Text="Digit keys" Style="{StaticResource MutedText}" FontSize="11" Margin="0,0,0,3"/>
+                                    <ComboBox x:Name="LayoutShortcutSourceBox" Width="112" MaxDropDownHeight="180"
+                                              AutomationProperties.Name="Digit keys"
+                                              ToolTip="Use the top row, numeric keypad, or both keyboard blocks"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Count" Style="{StaticResource MutedText}" FontSize="11" Margin="0,0,0,3"/>
+                                    <ComboBox x:Name="LayoutShortcutCountBox" Width="76" MaxDropDownHeight="280"
+                                              AutomationProperties.Name="Number of layout shortcuts"
+                                              ToolTip="Number of shortcuts to override, from 0 (disabled) to 9"/>
+                                </StackPanel>
+                            </StackPanel>
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Keyboard layout switching" FontWeight="SemiBold"/>
                                 <TextBlock Text="Win+Shift+1–9 · 0 = disabled; higher numbers keep Windows behavior."
