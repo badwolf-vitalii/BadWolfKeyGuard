@@ -1,8 +1,8 @@
 # BadWolfKeyGuard
 
-A Windows keyboard chatter filtering utility built on .NET 8 and WPF.
+A Windows keyboard chatter filtering and keyboard layout switching utility built on .NET 8 and WPF.
 
-**Current version:** 0.2.1
+**Current version:** 0.3.0
 
 The application monitors physical key presses and optionally suppresses unintended rapid repeat press cycles. The cross-platform Core can be tested independently of the Windows keyboard hook.
 
@@ -18,7 +18,7 @@ The application monitors physical key presses and optionally suppresses unintend
 - Compact WPF dashboard with live aggregate key statistics and consistent light and dark themes.
 - Shared application icon embedded in the executable and used by the window, taskbar, and notification area.
 - Notification area hide/restore controls and optional Windows startup.
-- Optional Win+Shift+1–9 keyboard layout switching, independent of chatter filtering.
+- Optional Win+Shift+1–9 keyboard layout switching, with configurable shortcut count and top-row, NumPad or both digit blocks, independent of chatter filtering.
 - Persistent debounce intervals, theme, layout shortcut count and digit source, and window behavior settings. Filtering is enabled at every launch.
 
 The default general interval is 50 ms and the default letters/digits interval is 20 ms. The latter applies to Windows virtual keys A–Z, top-row 0–9, NumPad 0–9 in numeric mode, Space, Delete and Backspace; all other keys, including layout-specific OEM keys, use the general interval. Both accept 0–1000 ms, where zero disables suppression for the respective group. Explicit per-key Core overrides take precedence. Settings changes apply at the next press cycle. A blocked cycle remains blocked until its release to prevent unmatched input events.
