@@ -93,6 +93,10 @@
 
         <Border x:Name="SettingsPanel" Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,10" Visibility="Collapsed">
             <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="*"/>
@@ -107,6 +111,35 @@
                     <CheckBox x:Name="MinimizeCheckBox" Content="Minimize to tray" Click="WindowBehaviorChanged" Margin="0,0,0,7"/>
                     <CheckBox x:Name="CloseCheckBox" Content="Close to tray" Click="WindowBehaviorChanged"/>
                 </StackPanel>
+                <Border Grid.Row="1" Grid.ColumnSpan="2" BorderBrush="{DynamicResource CardBorder}"
+                        BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0">
+                    <StackPanel>
+                        <DockPanel LastChildFill="True">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+                                <StackPanel Margin="0,0,8,0">
+                                    <TextBlock Text="Digit keys" Style="{StaticResource MutedText}" FontSize="11" Margin="0,0,0,3"/>
+                                    <ComboBox x:Name="LayoutShortcutSourceBox" Width="112" MaxDropDownHeight="180"
+                                              AutomationProperties.Name="Digit keys"
+                                              ToolTip="Use the top row, numeric keypad, or both keyboard blocks"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Count" Style="{StaticResource MutedText}" FontSize="11" Margin="0,0,0,3"/>
+                                    <ComboBox x:Name="LayoutShortcutCountBox" Width="76" MaxDropDownHeight="280"
+                                              AutomationProperties.Name="Number of layout shortcuts"
+                                              ToolTip="Number of shortcuts to override, from 0 (disabled) to 9"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Keyboard layout switching" FontWeight="SemiBold"/>
+                                <TextBlock Text="Win+Shift+1–9 · 0 = disabled; higher numbers keep Windows behavior."
+                                           Style="{StaticResource MutedText}" FontSize="12" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock x:Name="LayoutMappingText" Style="{StaticResource MutedText}" FontSize="12"
+                                   Margin="0,6,0,0" MaxHeight="38" TextTrimming="CharacterEllipsis"
+                                   Text="Disabled. Windows handles all Win+Shift+number shortcuts."/>
+                    </StackPanel>
+                </Border>
             </Grid>
         </Border>
 

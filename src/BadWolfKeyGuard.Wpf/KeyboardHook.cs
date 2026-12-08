@@ -20,17 +20,33 @@ internal sealed class KeyboardHook : IDisposable
     private const uint LlkhfInjected = 0x10;
 
     private readonly KeyboardDebouncer _debouncer;
+    private readonly LayoutShortcutRouter _layoutShortcuts = new();
+    private readonly PhysicalShiftState _physicalShift = new();
+    private readonly Func<int, bool> _trySwitchLayout;
     private readonly HookProc _callback;
     private readonly long _clockStart = Stopwatch.GetTimestamp();
     private IntPtr _handle;
 
-    public KeyboardHook(KeyboardDebouncer debouncer)
+    public KeyboardHook(KeyboardDebouncer debouncer, Func<int, bool> trySwitchLayout)
     {
         _debouncer = debouncer;
+        _trySwitchLayout = trySwitchLayout;
         _callback = OnKeyboardEvent;
     }
 
     public bool HasFault { get; private set; }
+
+    public int LayoutShortcutCount
+    {
+        get => _layoutShortcuts.Count;
+        set => _layoutShortcuts.Count = value;
+    }
+
+    public LayoutDigitSource LayoutShortcutSource
+    {
+        get => _layoutShortcuts.Source;
+        set => _layoutShortcuts.Source = value;
+    }
 
     public void Start()
     {
@@ -40,6 +56,23 @@ internal sealed class KeyboardHook : IDisposable
         IntPtr module = GetModuleHandle(null);
         if (module == IntPtr.Zero)
             throw new Win32Exception(Marshal.GetLastWin32Error());
+
+        _physicalShift.Initialize(IsDown(0xA0), IsDown(0xA1));
+        for (uint digit = 1; digit <= 9; digit++)
+        {
+            if (IsDown(0x30 + digit))
+                _layoutShortcuts.MarkInitiallyHeld(0x30 + digit);
+            if (IsDown(0x60 + digit))
+                _layoutShortcuts.MarkInitiallyHeld(0x60 + digit);
+        }
+
+        // If a navigation-form keypad key was already held before startup,
+        // its physical origin is unknown. Conservatively allow that slot's
+        // first cycle to pass. Dedicated navigation keys remain untouched.
+        uint[] keypadNavigation = [0x23, 0x28, 0x22, 0x25, 0x0C, 0x27, 0x24, 0x26, 0x21];
+        for (int i = 0; i < keypadNavigation.Length; i++)
+            if (IsDown(keypadNavigation[i]))
+                _layoutShortcuts.MarkInitiallyHeld((uint)(0x61 + i));
 
         _handle = SetWindowsHookEx(WhKeyboardLl, _callback, module, 0);
         if (_handle == IntPtr.Zero)
@@ -60,12 +93,23 @@ internal sealed class KeyboardHook : IDisposable
                     // Preserve software-generated input. Only physical events are counted.
                     if ((data.Flags & (LlkhfInjected | LlkhfLowerIlInjected)) == 0)
                     {
-                        var key = KeyIdentity.FromKeyboardEvent(data.VirtualKey,
-                            data.ScanCode, (data.Flags & LlkhfExtended) != 0);
+                        bool extended = (data.Flags & LlkhfExtended) != 0;
+                        var key = KeyIdentity.FromKeyboardEvent(data.VirtualKey, data.ScanCode, extended);
 
                         var kind = message is WmKeyDown or WmSysKeyDown
                             ? KeyEventKind.Down
                             : KeyEventKind.Up;
+
+                        // Leave Windows' synthetic Shift compatibility events alone;
+                        // they must not reset physical Shift state or enter debounce.
+                        if (PhysicalShiftState.IsSyntheticShift(data.VirtualKey, data.ScanCode, extended))
+                            return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+
+                        _physicalShift.Observe(data.VirtualKey, data.ScanCode, extended, kind);
+                        bool winShiftOnly = kind == KeyEventKind.Down && LayoutShortcutRouter.IsShortcutDigit(key, data.VirtualKey)
+                            && _layoutShortcuts.Count > 0 && IsWinShiftOnly();
+                        if (_layoutShortcuts.ShouldSuppress(key, data.VirtualKey, kind, winShiftOnly, _trySwitchLayout))
+                            return new IntPtr(1);
 
                         long now = (long)Stopwatch.GetElapsedTime(_clockStart).TotalMilliseconds;
 
@@ -85,6 +129,14 @@ internal sealed class KeyboardHook : IDisposable
 
         return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
     }
+
+    private bool IsWinShiftOnly()
+        => (IsDown(0x5B) || IsDown(0x5C)) // left/right Win
+            && _physicalShift.IsDown // unaffected by keypad compatibility Shift releases
+            && !IsDown(0xA2) && !IsDown(0xA3) // Ctrl
+            && !IsDown(0xA4) && !IsDown(0xA5); // Alt
+
+    private static bool IsDown(uint virtualKey) => (GetAsyncKeyState((int)virtualKey) & 0x8000) != 0;
 
     public void Dispose()
     {
@@ -135,6 +187,9 @@ internal sealed class KeyboardHook : IDisposable
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool UnhookWindowsHookEx(IntPtr hook);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int virtualKey);
 
     [DllImport("user32.dll")]
     private static extern IntPtr CallNextHookEx(IntPtr hook, int code,
